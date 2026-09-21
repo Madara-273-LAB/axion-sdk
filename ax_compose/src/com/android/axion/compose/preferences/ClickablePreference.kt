@@ -16,8 +16,10 @@
 
 package com.android.axion.compose.preferences
 
+import android.graphics.drawable.Drawable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,8 +45,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
 
 @Composable
 fun ClickablePreference(
@@ -52,6 +56,7 @@ fun ClickablePreference(
     summary: String? = null,
     icon: ImageVector? = null,
     customIcon: @Composable (() -> Unit)? = null,
+    iconDrawable: Drawable? = null,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -73,17 +78,18 @@ fun ClickablePreference(
             .heightIn(min = 72.dp)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceBright)
-            .clickable(
+            .combinedClickable(
                 interactionSource = interactionSource,
                 indication = ripple(),
                 enabled = enabled,
-                onClick = onClick
+                onClick = onClick,
+                onLongClick = onLongClick,
             )
             .padding(start = 16.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
 
-        if (icon != null) {
+        if (icon != null || iconDrawable != null) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
@@ -94,12 +100,25 @@ fun ClickablePreference(
                     ),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = resolvedIconTint,
-                    modifier = Modifier.size(20.dp)
-                )
+                if (iconDrawable != null) {
+                    val bitmap = remember(iconDrawable) {
+                        val width = iconDrawable.intrinsicWidth.takeIf { it > 0 } ?: 48
+                        val height = iconDrawable.intrinsicHeight.takeIf { it > 0 } ?: 48
+                        iconDrawable.toBitmap(width, height).asImageBitmap()
+                    }
+                    Image(
+                        bitmap = bitmap,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp).alpha(if (enabled) 1f else 0.38f),
+                    )
+                } else if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = resolvedIconTint,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
             Spacer(modifier = Modifier.width(12.dp))
         } else if (customIcon != null) {
