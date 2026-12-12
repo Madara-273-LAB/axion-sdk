@@ -69,6 +69,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -82,6 +84,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -278,36 +281,42 @@ private fun BannerSection(
                             SystemProperties.get("ro.product.device", "").lowercase()
                         }
 
-                        val deviceBitmap = remember(deviceCodeName) {
-                            val resId = context.resources.getIdentifier(deviceCodeName, "drawable", context.packageName)
-                            val targetRes = if (resId != 0) resId else context.resources.getIdentifier("matrixx", "drawable", context.packageName)
-                            if (targetRes != 0) {
-                                BitmapFactory.decodeResource(context.resources, targetRes)?.asImageBitmap()
-                            } else {
-                                null
-                            }
+                        val deviceArtId = remember(context, deviceCodeName) {
+                            context.resources.getIdentifier(
+                                deviceCodeName, "drawable", context.packageName,
+                            ).takeIf { it != 0 } ?: R.drawable.matrixx
+                        }
+                        val deviceBitmap = remember(context, deviceArtId) {
+                            BitmapFactory.decodeResource(context.resources, deviceArtId)?.asImageBitmap()
                         }
 
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(20.dp),
-                            verticalArrangement = Arrangement.SpaceBetween,
-                            horizontalAlignment = Alignment.Start,
+                                .padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .fillMaxWidth(),
+                                    .fillMaxWidth()
+                                    .clipToBounds(),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 deviceBitmap?.let { bitmap ->
-                                    Image(
-                                        bitmap = bitmap,
-                                        contentDescription = null,
-                                        modifier = Modifier.fillMaxSize(),
-                                        contentScale = ContentScale.Fit,
+                                    val artwork = Modifier.aspectRatio(
+                                        bitmap.width.toFloat() / bitmap.height,
                                     )
+                                    if (deviceArtId == R.drawable.matrixx) {
+                                        AnimatedMatrixxWordmark(bitmap, artwork)
+                                    } else {
+                                        Image(
+                                            bitmap = bitmap,
+                                            contentDescription = null,
+                                            modifier = artwork.clip(RoundedCornerShape(12.dp)),
+                                            contentScale = ContentScale.Fit,
+                                        )
+                                    }
                                 }
                             }
 
@@ -315,6 +324,8 @@ private fun BannerSection(
                                 deviceName,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }
