@@ -1,5 +1,5 @@
-#ifndef LUNARIS_HOST_ANDROID_LOG_H
-#define LUNARIS_HOST_ANDROID_LOG_H
+#ifndef MATRIXX_HOST_ANDROID_LOG_H
+#define MATRIXX_HOST_ANDROID_LOG_H
 #include <stdarg.h>
 #include <stdio.h>
 #define ANDROID_LOG_ERROR 6

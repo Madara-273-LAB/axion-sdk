@@ -54,7 +54,7 @@ static bool upload_bitmap(JNIEnv *env, UnlockEffect *effect, jobject bitmap, int
 }
 
 JNIEXPORT jlong JNICALL
-Java_com_android_lunaris_waterripple_WaterRippleNative_create(
+Java_com_android_matrixx_waterripple_WaterRippleNative_create(
         JNIEnv *env, jclass clazz, jint width, jint height, jfloat x, jfloat y,
         jint animation, jboolean high_frame_rate, jboolean fullscreen, jboolean unlock_effect) {
     (void) env;
@@ -70,7 +70,7 @@ Java_com_android_lunaris_waterripple_WaterRippleNative_create(
         effect->watercolor = unlock_watercolor_create(width, height, x, y, high_frame_rate);
     }
     if (effect->water == NULL && effect->watercolor == NULL) {
-        __android_log_print(ANDROID_LOG_WARN, "LunarisWaterRipple", "Renderer initialization failed");
+        __android_log_print(ANDROID_LOG_WARN, "MatrixxWaterRipple", "Renderer initialization failed");
         free(effect);
         return 0;
     }
@@ -78,7 +78,7 @@ Java_com_android_lunaris_waterripple_WaterRippleNative_create(
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_android_lunaris_waterripple_WaterRippleNative_upload(
+Java_com_android_matrixx_waterripple_WaterRippleNative_upload(
         JNIEnv *env, jclass clazz, jlong handle, jint slot, jobject bitmap) {
     (void) clazz;
     UnlockEffect *effect = (UnlockEffect *) (intptr_t) handle;
@@ -89,7 +89,7 @@ Java_com_android_lunaris_waterripple_WaterRippleNative_upload(
  * the pixels alive after Java closes its HardwareBuffer, including queued draws.
  * No full-frame CPU readback or bitmap allocation is needed for each capture. */
 JNIEXPORT jboolean JNICALL
-Java_com_android_lunaris_waterripple_WaterRippleNative_uploadBackground(
+Java_com_android_matrixx_waterripple_WaterRippleNative_uploadBackground(
         JNIEnv *env, jclass clazz, jlong handle, jobject buffer) {
     (void) clazz;
     UnlockEffect *effect = (UnlockEffect *) (intptr_t) handle;
@@ -129,7 +129,7 @@ Java_com_android_lunaris_waterripple_WaterRippleNative_uploadBackground(
 }
 
 JNIEXPORT jboolean JNICALL
-Java_com_android_lunaris_waterripple_WaterRippleNative_draw(
+Java_com_android_matrixx_waterripple_WaterRippleNative_draw(
         JNIEnv *env, jclass clazz, jlong handle, jlong elapsed_ns, jfloat opacity, jfloat time_scale) {
     (void) env;
     (void) clazz;
@@ -142,7 +142,7 @@ Java_com_android_lunaris_waterripple_WaterRippleNative_draw(
 }
 
 JNIEXPORT void JNICALL
-Java_com_android_lunaris_waterripple_WaterRippleNative_destroy(
+Java_com_android_matrixx_waterripple_WaterRippleNative_destroy(
         JNIEnv *env, jclass clazz, jlong handle) {
     (void) env;
     (void) clazz;

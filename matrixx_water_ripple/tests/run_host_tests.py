@@ -9,7 +9,7 @@ import tempfile
 from PIL import Image
 
 module = Path(__file__).resolve().parents[1]
-with tempfile.TemporaryDirectory(prefix="lunaris-water-tests-") as work:
+with tempfile.TemporaryDirectory(prefix="matrixx-water-tests-") as work:
     work = Path(work)
     for source in (module / "res/drawable-nodpi").iterdir():
         with Image.open(source) as image:

@@ -13,14 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.lunaris.waterripple;
+package com.android.matrixx.waterripple;
 
 import android.graphics.Bitmap;
 import android.hardware.HardwareBuffer;
 
 final class WaterRippleNative {
     static {
-        System.loadLibrary("lunaris_water_ripple");
+        System.loadLibrary("matrixx_water_ripple");
     }
 
     static native long create(int width, int height, float x, float y,

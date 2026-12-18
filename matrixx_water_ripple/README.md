@@ -1,4 +1,4 @@
-# Lunaris LLE Unlock and Wireless Charging Effects Resources
+# Matrixx LLE Unlock and Wireless Charging Effects Resources
 
 The LLE sources are taken from revision `b9ea6c778f71b1b75c3576efd59d10632f884af6` and include:
 

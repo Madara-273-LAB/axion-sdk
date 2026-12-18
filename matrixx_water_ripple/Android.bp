@@ -17,7 +17,7 @@ package {
 }
 
 android_library {
-    name: "lunaris_water_ripple",
+    name: "matrixx_water_ripple",
     manifest: "AndroidManifest.xml",
     srcs: ["src/**/*.java"],
     resource_dirs: ["res"],
@@ -29,7 +29,7 @@ android_library {
 }
 
 cc_library_shared {
-    name: "liblunaris_water_ripple",
+    name: "libmatrixx_water_ripple",
     srcs: [
         "native/ripple_core.c",
         "native/ripple_gles_shaders.c",

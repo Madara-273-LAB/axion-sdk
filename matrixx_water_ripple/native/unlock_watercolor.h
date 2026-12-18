@@ -1,5 +1,5 @@
-#ifndef LUNARIS_UNLOCK_WATERCOLOR_H
-#define LUNARIS_UNLOCK_WATERCOLOR_H
+#ifndef MATRIXX_UNLOCK_WATERCOLOR_H
+#define MATRIXX_UNLOCK_WATERCOLOR_H
 
 #include <stdbool.h>
 #include <stdint.h>

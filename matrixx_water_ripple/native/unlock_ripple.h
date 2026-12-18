@@ -1,5 +1,5 @@
-#ifndef LUNARIS_UNLOCK_RIPPLE_H
-#define LUNARIS_UNLOCK_RIPPLE_H
+#ifndef MATRIXX_UNLOCK_RIPPLE_H
+#define MATRIXX_UNLOCK_RIPPLE_H
 
 #include "ripple_gles_pipeline.h"
 

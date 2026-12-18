@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.lunaris.waterripple;
+package com.android.matrixx.waterripple;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -49,7 +49,7 @@ import java.util.function.ObjIntConsumer;
 public final class WaterRippleView extends View {
     public static final int EFFECT_WATER = 1;
     public static final int EFFECT_WATERCOLOR = 2;
-    private static final String TAG = "LunarisWaterRipple";
+    private static final String TAG = "MatrixxWaterRipple";
     private static final long SETUP_TIMEOUT_MS = 250;
     private static final long SIMULATION_DURATION_MS = 800;
     private static final int WATERCOLOR_TEXTURE_LIMIT = 1024;
