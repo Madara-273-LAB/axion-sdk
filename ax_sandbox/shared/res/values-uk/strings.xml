@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pin_title_create">Створіть PIN-код</string>
+    <string name="pin_title_confirm">Підтвердьте PIN-код</string>
+    <string name="pin_title_enter">Введіть PIN-код</string>
+    <string name="pin_prompt_create">Виберіть чотиризначний PIN-код</string>
+    <string name="pin_prompt_confirm">Введіть PIN-код ще раз</string>
+    <string name="pin_prompt_unlock">Введіть PIN-код, щоб розблокувати приватні застосунки</string>
+    <string name="pin_error_mismatch">PIN-коди не збігаються. Спробуйте ще раз або поверніться.</string>
+    <string name="pin_error_incorrect">Неправильний PIN-код</string>
+    <string name="action_biometric_unlock">Біометричне розблокування</string>
+    <string name="action_backspace">Видалити останню цифру</string>
+    <string name="action_forgot_password">Забули пароль?</string>
+
+    <string name="password_title_create">Створіть пароль</string>
+    <string name="password_title_confirm">Підтвердьте пароль</string>
+    <string name="password_title_enter">Введіть пароль</string>
+    <string name="password_prompt_create">Виберіть надійний пароль</string>
+    <string name="password_prompt_confirm">Введіть пароль ще раз</string>
+    <string name="password_prompt_unlock">Введіть пароль, щоб розблокувати приватні застосунки</string>
+    <string name="password_error_mismatch">Паролі не збігаються. Спробуйте ще раз або поверніться.</string>
+    <string name="password_error_incorrect">Неправильний пароль</string>
+    <string name="password_label">Пароль</string>
+    <string name="password_placeholder">Введіть пароль</string>
+    <string name="action_continue">Продовжити</string>
+    <string name="action_set_password">Установити пароль</string>
+    <string name="action_show_password">Показати</string>
+    <string name="action_hide_password">Сховати</string>
+
+    <string name="pattern_title_create">Створіть графічний ключ</string>
+    <string name="pattern_title_confirm">Підтвердьте графічний ключ</string>
+    <string name="pattern_title_enter">Намалюйте графічний ключ</string>
+    <string name="pattern_prompt_create">З\'єднайте принаймні 4 точки</string>
+    <string name="pattern_prompt_confirm">Намалюйте графічний ключ ще раз</string>
+    <string name="pattern_prompt_unlock">Намалюйте графічний ключ, щоб розблокувати приватні застосунки</string>
+    <string name="pattern_error_mismatch">Графічні ключі не збігаються</string>
+    <string name="pattern_error_incorrect">Неправильний графічний ключ</string>
+    <string name="pattern_error_too_short">З\'єднайте принаймні 4 точки</string>
+</resources>
