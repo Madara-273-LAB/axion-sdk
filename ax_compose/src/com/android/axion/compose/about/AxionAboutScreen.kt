@@ -27,6 +27,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +36,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -89,6 +91,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import com.android.axion.compose.R
 import com.android.axion.compose.scaffold.AxionScaffold
 import com.android.axion.deviceinfo.DeviceInfoProvider
@@ -97,6 +102,8 @@ import kotlinx.coroutines.withContext
 
 @Stable
 private class StableImageBitmap(val bitmap: ImageBitmap?)
+
+private val AboutCardGap = 4.dp
 
 @Composable
 fun MatrixxAboutScreen(
@@ -217,7 +224,7 @@ private fun BannerSection(
     onDeviceNameClick: () -> Unit,
 ) {
     val cardRadius = 20.dp
-    val gap = 4.dp
+    val gap = AboutCardGap
     val surfaceColor = MaterialTheme.colorScheme.surfaceBright
 
     val density = LocalDensity.current
@@ -453,12 +460,11 @@ private fun SpecsGrid(
     screen: String,
     isTablet: Boolean,
 ) {
-    val gap = 1.5.dp
     val large = 28.dp
     val small = 4.dp
     val surfaceColor = MaterialTheme.colorScheme.surfaceBright
 
-    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+    Column(verticalArrangement = Arrangement.spacedBy(AboutCardGap)) {
         if (isTablet) {
             SpecRowCard(surfaceColor, RoundedCornerShape(topStart = large, topEnd = large, bottomStart = small, bottomEnd = small)) {
                 SpecItem(Modifier.weight(1f), Icons.Outlined.Memory, stringResource(R.string.about_processor), processor)
@@ -534,22 +540,26 @@ private fun DeviceDetailsSection(androidVersion: String, onSeeAll: () -> Unit) {
     val cardRadius = 20.dp
     val surfaceColor = MaterialTheme.colorScheme.surfaceBright
 
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(R.string.about_device_details),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(bottom = 12.dp),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().semantics { heading() },
         )
 
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(1.5.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 88.dp)
+                .height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(AboutCardGap),
         ) {
             Surface(
                 modifier = Modifier
                     .weight(1f)
-                    .height(88.dp),
+                    .fillMaxHeight(),
                 shape = RoundedCornerShape(topStart = cardRadius, bottomStart = cardRadius, topEnd = 4.dp, bottomEnd = 4.dp),
                 color = surfaceColor,
             ) {
@@ -576,19 +586,19 @@ private fun DeviceDetailsSection(androidVersion: String, onSeeAll: () -> Unit) {
             Surface(
                 modifier = Modifier
                     .weight(1f)
-                    .height(88.dp)
+                    .fillMaxHeight()
                     .clickable(onClick = onSeeAll),
                 shape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = cardRadius, bottomEnd = cardRadius),
                 color = surfaceColor,
             ) {
                 Row(
-					modifier = Modifier
-						.fillMaxSize()
-						.padding(16.dp),
-					verticalAlignment = Alignment.CenterVertically,
-					horizontalArrangement = Arrangement.SpaceBetween
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Column(verticalArrangement = Arrangement.Center) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
                         Text(
                             stringResource(R.string.about_see_all),
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
