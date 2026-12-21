@@ -369,6 +369,9 @@ public class AppLockService {
             }
             return true;
         }
+        // Drop a session that has timed out but was not removed yet, so that neither the prompt
+        // taking focus nor the target pausing can refresh it, and unlocking starts a new one.
+        markSessionLocked(target.packageName, target.mUserId);
 
         ActivityRecord duplicateTarget = null;
         boolean hideTarget = false;
@@ -472,6 +475,8 @@ public class AppLockService {
         }
 
         if (mLastFocusedAppKey != null && !mLastFocusedAppKey.equals(newKey)) {
+            // The timeout counts from when the app was left, not from when it was opened.
+            refreshSessionTimestamp(mLastFocusedAppKey);
             scheduleTimeoutLock(mLastFocusedAppKey);
             if (mRepository.getLockBehavior() == LOCK_BEHAVIOR_ON_LEAVE
                     && mUnlockedApps.contains(mLastFocusedAppKey)
@@ -481,9 +486,7 @@ public class AppLockService {
         }
         if (newKey != null) {
             cancelTimeoutLock(newKey);
-            if (mUnlockedApps.contains(newKey)) {
-                mUnlockTimestamps.put(newKey, SystemClock.elapsedRealtime());
-            }
+            refreshSessionTimestamp(newKey);
         }
         mLastFocusedAppKey = newKey;
         mLastFocusedTaskId = newTaskId;
@@ -557,7 +560,13 @@ public class AppLockService {
      */
     public void onActivityPaused(ActivityRecord r) {
         if (r == null || !hasLockedPackages()) return;
-        if (mRepository.getLockBehavior() != LOCK_BEHAVIOR_ON_LEAVE) return;
+        final int behavior = mRepository.getLockBehavior();
+        if (behavior == LOCK_BEHAVIOR_TIMEOUT) {
+            // Also covers the screen turning off, which does not change the focused app.
+            refreshSessionTimestamp(sessionKey(r));
+            return;
+        }
+        if (behavior != LOCK_BEHAVIOR_ON_LEAVE) return;
         if (!mRepository.isAppLocked(r.packageName, r.mUserId)) return;
         final String packageName = r.packageName;
         final int userId = r.mUserId;
@@ -865,6 +874,12 @@ public class AppLockService {
             return isAppForegroundOnAnyDisplay(packageName, userId, keepForAuthPrompt);
         } catch (NumberFormatException ignored) {
             return false;
+        }
+    }
+
+    private void refreshSessionTimestamp(String key) {
+        if (mUnlockedApps.contains(key)) {
+            mUnlockTimestamps.put(key, SystemClock.elapsedRealtime());
         }
     }
 
