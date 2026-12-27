@@ -9,6 +9,8 @@ import android.content.IntentFilter;
 import android.net.Uri;
 import android.os.UserHandle;
 
+import com.android.internal.app.AppListRule;
+import com.android.internal.app.AppListTemplate;
 import com.android.internal.app.HiddenNotificationInfo;
 import com.android.internal.app.IAppLockStateListener;
 import com.android.internal.app.IAppSessionListener;
@@ -20,6 +22,8 @@ import com.android.server.wm.Task;
 import com.android.server.wm.sandbox.apphide.AppHideRepository;
 import com.android.server.wm.sandbox.apphide.AppHideService;
 import com.android.server.wm.sandbox.apphide.HiddenNotificationController;
+import com.android.server.wm.sandbox.applist.AppListRepository;
+import com.android.server.wm.sandbox.applist.AppListService;
 import com.android.server.wm.sandbox.applock.AppLockRepository;
 import com.android.server.wm.sandbox.isolation.SandboxIsolationRepository;
 import com.android.server.wm.sandbox.isolation.SandboxIsolationService;
@@ -42,11 +46,13 @@ public final class AxSandboxService extends SystemService {
     private final AppHideRepository mAppHideRepository;
     private final SandboxIsolationRepository mIsolationRepository;
     private final SettingsSpoofRepository mSpoofRepository;
+    private final AppListRepository mAppListRepository;
 
     private final AppLockService mAppLockService;
     private final AppHideService mAppHideService;
     private final SandboxIsolationService mIsolationService;
     private final SettingsSpoofService mSpoofService;
+    private final AppListService mAppListService;
 
     private final BroadcastReceiver mPackageRemovedReceiver = new BroadcastReceiver() {
         @Override
@@ -68,12 +74,14 @@ public final class AxSandboxService extends SystemService {
             mIsolationService.removeSandboxedPackage(packageName, userId);
             mIsolationService.setRestrictedGids(packageName, null, userId);
             mIsolationService.setSandboxDataIsolationEnabled(packageName, false, userId);
+            mAppListService.removeRule(packageName, userId);
             if (removedForAll || userId == 0) {
                 mAppLockService.cleanupPackage(packageName, 999);
                 mAppHideService.setPackageHidden(packageName, false, 999);
                 mIsolationService.removeSandboxedPackage(packageName, 999);
                 mIsolationService.setRestrictedGids(packageName, null, 999);
                 mIsolationService.setSandboxDataIsolationEnabled(packageName, false, 999);
+                mAppListService.removeRule(packageName, 999);
             }
             mAppHideService.clearNotificationsForPackage(packageName);
         }
@@ -110,12 +118,14 @@ public final class AxSandboxService extends SystemService {
         mAppHideRepository = new AppHideRepository(mContext);
         mIsolationRepository = new SandboxIsolationRepository(mContext);
         mSpoofRepository = new SettingsSpoofRepository(mContext);
+        mAppListRepository = new AppListRepository();
 
         HiddenNotificationController notifController = new HiddenNotificationController();
         mAppHideService = new AppHideService(mContext, mAppHideRepository, notifController);
         mAppLockService = new AppLockService(mContext, mAtms, mAppLockRepository);
         mIsolationService = new SandboxIsolationService(mIsolationRepository);
         mSpoofService = new SettingsSpoofService(mSpoofRepository);
+        mAppListService = new AppListService(mAppListRepository);
     }
 
     @Override
@@ -135,6 +145,7 @@ public final class AxSandboxService extends SystemService {
         mAppHideRepository.init();
         mIsolationRepository.init();
         mSpoofRepository.init();
+        mAppListRepository.init();
         // Resolve the credential activity once instead of on the first locked app launch.
         mAppLockService.init();
 
@@ -375,5 +386,37 @@ public final class AxSandboxService extends SystemService {
 
     public String getSpoofedSetting(String callingPackage, String settingName, int userId) {
         return mSpoofService.getSpoofedSetting(callingPackage, settingName, userId);
+    }
+
+    public boolean hasAppListRule(String packageName, int userId) {
+        return mAppListService.hasRule(packageName, userId);
+    }
+
+    public AppListRule getAppListRule(String packageName, int userId) {
+        return mAppListService.getRule(packageName, userId);
+    }
+
+    public List<AppListRule> getAppListRules() {
+        return mAppListService.getRules();
+    }
+
+    public void setAppListRule(AppListRule rule) {
+        mAppListService.setRule(rule);
+    }
+
+    public void removeAppListRule(String packageName, int userId) {
+        mAppListService.removeRule(packageName, userId);
+    }
+
+    public List<AppListTemplate> getAppListTemplates() {
+        return mAppListService.getTemplates();
+    }
+
+    public void setAppListTemplate(AppListTemplate template) {
+        mAppListService.setTemplate(template);
+    }
+
+    public void removeAppListTemplate(String name) {
+        mAppListService.removeTemplate(name);
     }
 }
