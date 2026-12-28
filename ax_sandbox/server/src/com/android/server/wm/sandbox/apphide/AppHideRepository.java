@@ -82,7 +82,7 @@ public class AppHideRepository {
     }
 
     public boolean isPackageHidden(String packageName, int userId) {
-        if (TextUtils.isEmpty(packageName)) return false;
+        if (mHiddenPackages.isEmpty() || TextUtils.isEmpty(packageName)) return false;
         return mHiddenPackages.contains(toKey(packageName, userId));
     }
 

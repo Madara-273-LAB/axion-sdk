@@ -46,6 +46,10 @@ public class AppListService {
         return sInstance;
     }
 
+    public static boolean isProtectedPackage(String packageName) {
+        return PROTECTED_PACKAGES.contains(packageName);
+    }
+
     private final AppListRepository mRepository;
 
     public AppListService(AppListRepository repository) {
@@ -119,7 +123,7 @@ public class AppListService {
         }
     }
 
-    private static void invalidatePackageCaches() {
+    public static void invalidatePackageCaches() {
         PackageManager.invalidatePackageInfoCache();
         ApplicationPackageManager.invalidateGetPackagesForUidCache();
         ApplicationPackageManager.invalidateQueryIntentActivitiesCache();
