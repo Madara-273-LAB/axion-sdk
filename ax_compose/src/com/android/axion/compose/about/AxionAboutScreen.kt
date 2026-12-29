@@ -103,7 +103,7 @@ import kotlinx.coroutines.withContext
 @Stable
 private class StableImageBitmap(val bitmap: ImageBitmap?)
 
-private val AboutCardGap = 4.dp
+private val AboutCardGap = 1.5.dp
 
 @Composable
 fun MatrixxAboutScreen(
@@ -224,7 +224,7 @@ private fun BannerSection(
     onDeviceNameClick: () -> Unit,
 ) {
     val cardRadius = 20.dp
-    val gap = AboutCardGap
+    val gap = 4.dp
     val surfaceColor = MaterialTheme.colorScheme.surfaceBright
 
     val density = LocalDensity.current
@@ -540,7 +540,7 @@ private fun DeviceDetailsSection(androidVersion: String, onSeeAll: () -> Unit) {
     val cardRadius = 20.dp
     val surfaceColor = MaterialTheme.colorScheme.surfaceBright
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             stringResource(R.string.about_device_details),
             style = MaterialTheme.typography.labelLarge,
