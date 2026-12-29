@@ -77,7 +77,11 @@ constructor(
         require(cornerTaperPower.isFinite() && cornerTaperPower > 0f) {
             "Rim corner taper power must be positive"
         }
-        require(style == STYLE_CLASSIC || style == STYLE_DIRECTIONAL_GLASS) {
+        require(
+            style == STYLE_CLASSIC ||
+                style == STYLE_DIRECTIONAL_GLASS ||
+                style == STYLE_SOFT_GLASS
+        ) {
             "Unsupported rim style: $style"
         }
         require(lightAngleDeg.isFinite()) { "Rim light angle must be finite" }
@@ -101,6 +105,7 @@ constructor(
     companion object {
         const val STYLE_CLASSIC = 0
         const val STYLE_DIRECTIONAL_GLASS = 1
+        const val STYLE_SOFT_GLASS = 2
 
         /** Existing surfaces keep their current appearance until explicitly enabled. */
         @JvmField val None = AxBlurRim(enabled = false)

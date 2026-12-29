@@ -26,6 +26,8 @@ import android.graphics.RectF
 import android.graphics.Region
 import android.graphics.RuntimeShader
 import com.android.axion.blur.AxBlurRim
+import com.android.internal.graphics.drawable.AxBlurCustomization
+import com.android.internal.graphics.drawable.AxBlurRimPainter as SoftGlassPainter
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.acos
@@ -53,6 +55,9 @@ internal class AxBlurRimPainter {
     private var cachedPath: Path? = null
     private var cachedPathGeneration = -1
     private var meshes = emptyList<Mesh>()
+    private val softPainter by lazy(LazyThreadSafetyMode.NONE) { SoftGlassPainter() }
+    private var softSource: AxBlurRim? = null
+    private var softRim = AxBlurCustomization.Rim.NONE
 
     fun draw(
         canvas: Canvas,
@@ -84,6 +89,28 @@ internal class AxBlurRimPainter {
         val radii = cornerRadii?.takeIf { it.size >= 8 }
         val radius = if (cornerRadius.isFinite()) cornerRadius.coerceAtLeast(0f) else 0f
         val clampedAlpha = alpha.coerceIn(0, 255)
+        if (style.style == AxBlurRim.STYLE_SOFT_GLASS) {
+            // The framework draws this style for the dialogs too, so both always look the same.
+            if (softSource != style) {
+                softRim = style.toFrameworkRim()
+                softSource = style
+            }
+            softPainter.draw(
+                canvas,
+                softRim,
+                density,
+                left,
+                top,
+                right,
+                bottom,
+                radius,
+                radii,
+                clipPath,
+                clampedAlpha,
+                colorFilter,
+            )
+            return
+        }
         if (
             style.style == AxBlurRim.STYLE_DIRECTIONAL_GLASS &&
                 clipPath == null &&
@@ -185,6 +212,29 @@ internal class AxBlurRimPainter {
             canvas.restoreToCount(save)
         }
     }
+
+    private fun AxBlurRim.toFrameworkRim() =
+        AxBlurCustomization.Rim(
+            enabled,
+            color,
+            strength,
+            topAlpha,
+            bottomAlpha,
+            sideAlpha,
+            edgeWidthDp,
+            glowDepthDp,
+            glowAlpha,
+            cornerWidthScale,
+            cornerAlphaScale,
+            cornerTaperPower,
+            style,
+            lightAngleDeg,
+            lightIntensity,
+            oppositeLightIntensity,
+            lightAngleRange,
+            glassEdgeWidthDp,
+            glassEdgePower,
+        )
 
     private fun drawDirectionalGlass(
         canvas: Canvas,
