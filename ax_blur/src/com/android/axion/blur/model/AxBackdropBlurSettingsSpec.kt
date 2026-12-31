@@ -43,6 +43,7 @@ data class AxBackdropBlurSettingsSpec internal constructor(
         private val DIALOG = SYSTEM.copy(
             enabledKey = Settings.System.DIALOG_BLUR_ENABLED,
             enabledSettingsType = SettingsType.SYSTEM,
+            defaultEnabled = false,
         )
 
         @JvmStatic
