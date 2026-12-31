@@ -16,83 +16,86 @@
 package com.android.axion.deviceinfo
 
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
-import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraManager
 import android.hardware.display.DisplayManager
 import android.hardware.fingerprint.FingerprintManager
-import android.os.BatteryManager
 import android.os.Build
+import android.os.Environment
+import android.os.StatFs
 import android.os.SystemProperties
 import android.os.storage.StorageManager
 import android.provider.Settings
 import android.view.Display
-import com.android.internal.os.PowerProfile
 import com.android.internal.util.MemInfoReader
+import com.android.settingslib.DeviceInfoUtils
 import com.android.settingslib.deviceinfo.PrivateStorageInfo
 import com.android.settingslib.deviceinfo.StorageManagerVolumeProvider
-import java.util.Locale
-import kotlin.math.ceil
+import java.io.File
+import kotlin.concurrent.thread
+import kotlin.math.max
 import kotlin.math.roundToInt
-
-data class DeviceInfo(
-    val deviceName: String,
-    val model: String,
-    val axionVersion: String,
-    val axionBuildType: String,
-    val androidVersion: String,
-    val securityPatch: String,
-    val buildDate: String,
-    val buildNumber: String,
-    val maintainer: String,
-    val processor: String,
-    val totalRam: String,
-    val storageUsed: String,
-    val storageTotal: String,
-    val storagePercentage: Float,
-    val batteryCapacity: String,
-    val screenSize: String,
-    val screenResolution: String,
-    val frontCamera: String,
-    val rearCamera: String,
-    val kernelVersion: String
-)
 
 object DeviceInfoProvider {
 
-    fun getDeviceInfo(context: Context): DeviceInfo {
-        val storageInfo = getStorageInfo(context)
+    /** What was found last, so that a page can show it at once. */
+    @Volatile
+    var lastHardwareInfo: HardwareInfo? = null
+        private set
 
-        return DeviceInfo(
+    /** Asks the hardware ahead of time, it takes a moment to answer. */
+    @JvmStatic
+    fun preload(context: Context) {
+        if (lastHardwareInfo != null) return
+        val app = context.applicationContext
+        thread(name = "DeviceInfo", priority = Thread.MIN_PRIORITY) { getHardwareInfo(app) }
+    }
+
+    /** The quick part, it only reads settings and properties. */
+    fun getBuildInfo(context: Context): BuildInfo {
+        val codename = SystemProperties.get("ro.matrixx.codename")
+        val device = SystemProperties.get("ro.matrixx.device").ifEmpty { Build.DEVICE }
+        return BuildInfo(
             deviceName = getDeviceName(context),
-            model = Build.MODEL,
-            axionVersion = getMatrixxVersion(),
-            axionBuildType = getMatrixxBuildType(),
-            androidVersion = Build.VERSION.RELEASE,
-            securityPatch = Build.VERSION.SECURITY_PATCH,
-            buildDate = getBuildDate(),
-            buildNumber = Build.DISPLAY,
-            maintainer = getMaintainerName(),
-            processor = getProcessor(),
-            totalRam = getTotalRam(),
-            storageUsed = storageInfo.first,
-            storageTotal = storageInfo.second,
-            storagePercentage = storageInfo.third,
-            batteryCapacity = getBatteryCapacity(context),
-            screenSize = getScreenSize(),
-            screenResolution = getScreenResolution(context),
-            frontCamera = getFrontCameraMegapixels(context),
-            rearCamera = getRearCameraMegapixels(context),
-            kernelVersion = getKernelVersion()
+            model = listOf(Build.MODEL, device).filter { it.isNotEmpty() }.distinct(),
+            version =
+                SystemProperties.get("ro.matrixx.display.version")
+                    .removeSuffix("-$codename")
+                    .removePrefix("v")
+                    .ifEmpty { SystemProperties.get("ro.matrixx.version") },
+            codename = codename,
+            type =
+                SystemProperties.get("ro.matrixx.release.type")
+                    .lowercase()
+                    .replaceFirstChar { it.titlecase() },
+            maintainer = SystemProperties.get("ro.matrixx.maintainer").replace("_", " "),
+            variant = SystemProperties.get("ro.matrixx.build.variant"),
+            builtAt = SystemProperties.getLong("ro.build.date.utc", 0) * 1000,
+            androidVersion = Build.VERSION.RELEASE_OR_PREVIEW_DISPLAY,
+            securityPatch = DeviceInfoUtils.getSecurityPatch().orEmpty(),
+            kernelVersion = System.getProperty("os.version").orEmpty(),
         )
     }
 
-    fun getDeviceName(context: Context): String {
-        return Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
-            ?: Build.MODEL
+    /** Asks the hardware, so not for the main thread. What it does not tell stays empty. */
+    fun getHardwareInfo(context: Context): HardwareInfo {
+        val last = lastHardwareInfo
+        return HardwareInfo(
+                processor = last?.processor ?: readProcessor(),
+                graphics =
+                    last?.graphics ?: runCatching { GraphicsReader.read(context) }.getOrNull(),
+                memory = readMemory(),
+                storage = runCatching { readStorage(context) }.getOrNull(),
+                screen = runCatching { readScreen(context) }.getOrNull(),
+                cameras =
+                    last?.cameras?.takeIf { it.isNotEmpty() }
+                        ?: runCatching { CameraReader.read(context) }.getOrDefault(emptyList()),
+            )
+            .also { lastHardwareInfo = it }
     }
+
+    fun getDeviceName(context: Context): String =
+        Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
+            ?: SystemProperties.get("ro.product.marketname").ifEmpty { Build.MODEL }
 
     fun setDeviceName(context: Context, name: String) {
         Settings.Global.putString(context.contentResolver, Settings.Global.DEVICE_NAME, name)
@@ -137,173 +140,85 @@ object DeviceInfoProvider {
         }
     }
 
-    fun getMatrixxVersion(): String {
-        return SystemProperties.get("ro.matrixx.version", "1.0")
-    }
-
-    fun getMatrixxBuildType(): String {
-        return SystemProperties.get("ro.matrixx.releasetype", "Stable")
-            .replaceFirstChar { it.titlecase(Locale.getDefault()) }
-    }
-
-    fun getBuildDate(): String {
-        return SystemProperties.get("ro.build.date", "Unknown")
-    }
-
-    fun getMaintainerName(): String {
-        return SystemProperties.get("ro.matrixx.maintainer", "Unknown")
-            .replace("_", " ")
-    }
-
-    fun getProcessor(): String {
-        val processorInfo = SystemProperties.get("persist.sys.matrixx_cpu_info", "")
-        if (processorInfo.isNotEmpty()) {
-            return processorInfo.replace("_", " ")
-        }
-
-        val platform = SystemProperties.get("ro.board.platform", "").trim()
-        val socModel = SystemProperties.get("ro.soc.model", "").trim()
-
-        if (platform.isNotEmpty() && socModel.isNotEmpty()) {
-            val formattedPlatform = platform.replaceFirstChar { it.titlecase(Locale.getDefault()) }
-            val formattedSoc = socModel.uppercase()
-            return "$formattedPlatform $formattedSoc"
-        } else if (socModel.isNotEmpty()) {
-            return socModel.uppercase()
-        } else if (platform.isNotEmpty()) {
-            return platform.replaceFirstChar { it.titlecase(Locale.getDefault()) }
-        }
-
-        return Build.HARDWARE.replaceFirstChar { it.titlecase(Locale.getDefault()) }
-    }
-
-    fun getTotalRam(): String {
-        val memInfoReader = MemInfoReader()
-        memInfoReader.readMemInfo()
-        val totalMemoryBytes = memInfoReader.totalSize
-        val totalMemoryGB = totalMemoryBytes / (1000.0 * 1000.0 * 1000.0)
-        val rounded = totalMemoryGB.roundToInt().coerceAtLeast(1)
-        return "${rounded}GB"
-    }
-
-    private fun getStorageInfo(context: Context): Triple<String, String, Float> {
-        val storageManager = context.getSystemService(StorageManager::class.java)
-        val volumeProvider = StorageManagerVolumeProvider(storageManager)
-        val info = PrivateStorageInfo.getPrivateStorageInfo(volumeProvider)
-
-        val totalBytes = info.totalBytes
-        val usedBytes = totalBytes - info.freeBytes
-
-        val usedGB = usedBytes / (1024.0 * 1024.0 * 1024.0)
-        val totalStorageGB = totalBytes / (1024.0 * 1024.0 * 1024.0)
-        val roundedStorageGB = roundToNearestKnownStorageSize(totalStorageGB)
-
-        val usedString = if (usedGB.compareTo(1024.0) >= 0) {
-            String.format(Locale.US, "%.1f TB", usedGB / 1024.0)
-        } else {
-            String.format(Locale.US, "%.1f GB", usedGB)
-        }
-
-        val totalString = if (roundedStorageGB >= 1024) {
-            "${roundedStorageGB / 1024}TB"
-        } else {
-            "${roundedStorageGB}GB"
-        }
-
-        val percentage = if (totalBytes > 0) {
-            (usedBytes.toFloat() / totalBytes.toFloat())
-        } else 0f
-
-        return Triple(usedString, totalString, percentage)
-    }
-
-    private fun roundToNearestKnownStorageSize(storageGB: Double): Int {
-        val knownSizes = arrayOf(16, 32, 64, 128, 256, 512, 1024)
-        if (storageGB <= 8) return ceil(storageGB).toInt()
-        for (size in knownSizes) {
-            if (storageGB <= size) return size
-        }
-        return ceil(storageGB).toInt()
-    }
-
-    fun getBatteryCapacity(context: Context): String {
-        val batteryIntent = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        val designCapacityUah = batteryIntent?.getIntExtra(BatteryManager.EXTRA_DESIGN_CAPACITY, -1) ?: -1
-        val capacityMah = if (designCapacityUah > 0) {
-            designCapacityUah / 1000
-        } else {
-            PowerProfile(context).getAveragePower(PowerProfile.POWER_BATTERY_CAPACITY).roundToInt()
-        }
-        return "$capacityMah mAh"
-    }
-
-    fun getScreenSize(): String {
-        return SystemProperties.get("persist.sys.matrixx_screen_size", "")
-    }
-
-    fun getScreenResolution(context: Context): String {
-        val dm = context.getSystemService(DisplayManager::class.java)
-        val display = dm?.getDisplay(Display.DEFAULT_DISPLAY)
-        val height = display?.mode?.physicalHeight
-        val width = display?.mode?.physicalWidth
-        return "${width} x ${height}"
-    }
-
-    fun getFrontCameraMegapixels(context: Context): String {                                             
-        val frontCameraInfo = SystemProperties.get("persist.sys.device_camera_info_front", "")
-        if (frontCameraInfo.isNotEmpty()) {
-            return frontCameraInfo.split(",").joinToString(" + ") { "${it}MP" }
-        }
-                                                                                                    
-        val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-        val frontList = mutableListOf<String>()                                                          
-        for (cameraId in cameraManager.cameraIdList) {                                                      
-            val characteristics = cameraManager.getCameraCharacteristics(cameraId)                          
-            val facing = characteristics.get(CameraCharacteristics.LENS_FACING)                             
-            if (facing == CameraCharacteristics.LENS_FACING_FRONT) {                                             
-                frontList.add(formatMegapixels(getCameraMegapixels(characteristics)))
+    private fun readProcessor(): Processor {
+        val cores =
+            File(CPU_PATH).list { _, name -> name.matches(CPU_NAME) }.orEmpty().map { name ->
+                runCatching {
+                    File("$CPU_PATH/$name/cpufreq/cpuinfo_max_freq").readText().trim().toLong()
+                }.getOrDefault(0L)
             }
-        }
-        return if (frontList.isNotEmpty()) frontList.joinToString(" + ") else "N/A"
+        val clusters =
+            cores
+                .filter { it > 0 }
+                .groupingBy { it }
+                .eachCount()
+                .map { (speed, count) -> Cluster(count, speed) }
+                .sortedByDescending { it.maxKhz }
+        val maker =
+            SystemProperties.get("ro.soc.manufacturer").let { if (it == "QTI") "Qualcomm" else it }
+        val chip = SystemProperties.get("ro.soc.model")
+        val named =
+            SystemProperties.get("persist.sys.matrixx_cpu_info")
+                .ifEmpty { SystemProperties.get("ro.matrixx.processor") }
+                .replace("_", " ")
+        val full = "$maker $chip".trim()
+        return Processor(
+            name =
+                named
+                    .ifEmpty { chipName(chip, clusters.firstOrNull()?.maxKhz ?: 0L).orEmpty() }
+                    .ifEmpty { full }
+                    .ifEmpty { Build.HARDWARE },
+            chip = full,
+            platform = SystemProperties.get("ro.board.platform"),
+            cores = cores.size.takeIf { it > 0 } ?: Runtime.getRuntime().availableProcessors(),
+            clusters = clusters,
+        )
     }
 
-    fun getRearCameraMegapixels(context: Context): String {
-        val rearCameraInfo = SystemProperties.get("persist.sys.device_camera_info_rear", "")
-        if (rearCameraInfo.isNotEmpty()) {
-            return rearCameraInfo.split(",").joinToString(" + ") { "${it}MP" }
-        }
-
-        val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-        val rearList = mutableListOf<String>()
-        for (cameraId in cameraManager.cameraIdList) {
-            val characteristics = cameraManager.getCameraCharacteristics(cameraId)
-            val facing = characteristics.get(CameraCharacteristics.LENS_FACING)
-            if (facing == CameraCharacteristics.LENS_FACING_BACK) {
-                rearList.add(formatMegapixels(getCameraMegapixels(characteristics)))
-            }
-        }
-        return if (rearList.isNotEmpty()) rearList.joinToString(" + ") else "N/A"
+    private fun readMemory(): Memory {
+        val info = MemInfoReader().apply { readMemInfo() }
+        val free = info.freeSize + info.cachedSize
+        return Memory(
+            sizeGb = max(1, (info.totalSize / 1e9).roundToInt()),
+            total = info.totalSize,
+            used = (info.totalSize - free).coerceAtLeast(0),
+            compressed = info.swapTotalSizeKb * 1024,
+        )
     }
 
-    private fun getCameraMegapixels(characteristics: CameraCharacteristics): Double {
-        val sensorSize = characteristics.get(CameraCharacteristics.SENSOR_INFO_PIXEL_ARRAY_SIZE)
-        if (sensorSize != null) {
-            val totalPixels = sensorSize.width.toLong() * sensorSize.height.toLong()
-            return totalPixels.toDouble() / 1_000_000.0
-        }
-        return 0.0
+    private fun readStorage(context: Context): Storage {
+        val volumes =
+            StorageManagerVolumeProvider(context.getSystemService(StorageManager::class.java))
+        val info = PrivateStorageInfo.getPrivateStorageInfo(volumes)
+        val data = Environment.getDataDirectory()
+        return Storage(
+            total = info.totalBytes,
+            used = (info.totalBytes - info.freeBytes).coerceAtLeast(0),
+            free = info.freeBytes,
+            data = StatFs(data.path).totalBytes,
+            fileSystem =
+                File("/proc/self/mounts").useLines { lines ->
+                    lines.map { it.split(' ') }.firstOrNull { it.getOrNull(1) == data.path }?.get(2)
+                }.orEmpty(),
+        )
     }
 
-    private fun formatMegapixels(megapixels: Double): String {
-        return if (megapixels % 1.0 == 0.0) {
-            "${megapixels.toInt()}MP"
-        } else {
-            "%.1fMP".format(megapixels)
-        }
+    fun readScreen(context: Context): Screen? {
+        val display =
+            context.getSystemService(DisplayManager::class.java)
+                ?.getDisplay(Display.DEFAULT_DISPLAY) ?: return null
+        val modes = display.supportedModes
+        val sharpest = modes.maxByOrNull { it.physicalWidth * it.physicalHeight } ?: return null
+        return Screen(
+            width = sharpest.physicalWidth,
+            height = sharpest.physicalHeight,
+            rates = modes.map { it.refreshRate.roundToInt() }.distinct().sorted(),
+            hdrTypes = display.hdrCapabilities?.supportedHdrTypes?.toList().orEmpty(),
+            density = context.resources.configuration.densityDpi,
+            size = SystemProperties.get("persist.sys.matrixx_screen_size"),
+        )
     }
 
-    fun getKernelVersion(): String {
-        return System.getProperty("os.version") ?: "Unknown"
-    }
+    private const val CPU_PATH = "/sys/devices/system/cpu"
+    private val CPU_NAME = Regex("cpu\\d+")
 }
-

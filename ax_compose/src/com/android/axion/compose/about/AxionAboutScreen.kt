@@ -15,46 +15,38 @@
  */
 package com.android.axion.compose.about
 
-import android.app.WallpaperManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.drawable.BitmapDrawable
-import android.os.Build
-import android.os.SystemProperties
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BatteryStd
 import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.DeveloperBoard
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Memory
-import androidx.compose.material.icons.outlined.Smartphone
-import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -62,48 +54,44 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import com.android.axion.compose.R
+import com.android.axion.compose.dialog.AxAlertDialog
+import com.android.axion.compose.rim.FlowingRim
+import com.android.axion.compose.rim.rememberFlowingRim
 import com.android.axion.compose.scaffold.AxionScaffold
+import com.android.axion.deviceinfo.Battery
+import com.android.axion.deviceinfo.BatteryReader
+import com.android.axion.deviceinfo.BuildInfo
 import com.android.axion.deviceinfo.DeviceInfoProvider
+import com.android.axion.deviceinfo.HardwareInfo
+import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-@Stable
-private class StableImageBitmap(val bitmap: ImageBitmap?)
-
-private val AboutCardGap = 1.5.dp
+private const val CAMERAS = "cameras"
+private const val MINUTE = 60_000L
+private val PageWidth = 640.dp
 
 @Composable
 fun MatrixxAboutScreen(
@@ -113,550 +101,201 @@ fun MatrixxAboutScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val isTablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
-    var deviceInfo by remember { mutableStateOf(DeviceInfoProvider.getDeviceInfo(context)) }
-    var showEditDialog by remember { mutableStateOf(false) }
-    var wallpaperHolder by remember { mutableStateOf(StableImageBitmap(null)) }
-    val density = LocalDensity.current
-
-    val matrixxVersion = remember {
-        SystemProperties.get("ro.matrixx.version", "16.2")
-    }
-
-    val prettyModel = remember {
-        val userDeviceName = deviceInfo.deviceName
-        if (userDeviceName.isNotEmpty() && userDeviceName != Build.MODEL) {
-            userDeviceName
-        } else {
-            SystemProperties.get("ro.product.model", Build.MODEL)
+    var build by remember { mutableStateOf(DeviceInfoProvider.getBuildInfo(context)) }
+    val hardware by
+        produceState(DeviceInfoProvider.lastHardwareInfo) {
+            value = withContext(Dispatchers.IO) { DeviceInfoProvider.getHardwareInfo(context) }
         }
-    }
+    val battery by rememberBattery()
+    val now by rememberMinutes()
+    val rim = rememberFlowingRim()
+    val facts = remember(context) { AboutFacts(context) }
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var renaming by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        val result = withContext(Dispatchers.IO) {
-            try {
-                val drawable = WallpaperManager.getInstance(context).drawable
-                val original = (drawable as? BitmapDrawable)?.bitmap ?: return@withContext null
-                val illustrationHeightPx = with(density) { (320.dp * 0.75f).toPx() }.toInt()
-                val aspectRatio = if (isTablet) 1.4f else 0.48f
-                val targetW = if (isTablet) (illustrationHeightPx * aspectRatio).toInt() else (illustrationHeightPx * aspectRatio).toInt()
-                val targetH = illustrationHeightPx
-                val scale = minOf(targetW.toFloat() / original.width, targetH.toFloat() / original.height)
-                Bitmap.createScaledBitmap(
-                    original,
-                    (original.width * scale).toInt(),
-                    (original.height * scale).toInt(),
-                    true,
-                ).asImageBitmap()
-            } catch (e: Exception) {
-                null
-            }
-        }
-        wallpaperHolder = StableImageBitmap(result)
-    }
-
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
+    val background = pageColor()
+    Surface(modifier = modifier.fillMaxSize(), color = background) {
         AxionScaffold(
             title = stringResource(R.string.about_phone_title),
             onBackClick = onNavigateBack,
             collapsedByDefault = false,
-        ) { paddingValues ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                BannerSection(
-                    version = matrixxVersion,
-                    buildType = deviceInfo.axionBuildType,
-                    maintainer = deviceInfo.maintainer,
-                    deviceName = prettyModel,
-                    wallpaperHolder = wallpaperHolder,
-                    isTablet = isTablet,
-                    onDeviceNameClick = { showEditDialog = true },
-                )
-
-                SpecsGrid(
-                    processor = deviceInfo.processor,
-                    rearCamera = "Rear: ${deviceInfo.rearCamera}",
-                    frontCamera = "Front: ${deviceInfo.frontCamera}",
-                    ram = deviceInfo.totalRam,
-                    storage = deviceInfo.storageTotal,
-                    battery = deviceInfo.batteryCapacity,
-                    screen = deviceInfo.screenSize.ifEmpty { deviceInfo.screenResolution },
-                    isTablet = isTablet,
-                )
-
-                DeviceDetailsSection(
-                    androidVersion = deviceInfo.androidVersion,
-                    onSeeAll = onNavigateToDeviceInfo,
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
+            containerColor = background,
+        ) { insets ->
+            Page(insets) {
+                AboutHeader(build, now, rim)
+                NameCard(build, rim) { renaming = true }
+                // All of it at once, nothing may move when the hardware answers
+                AnimatedVisibility(visible = hardware != null, enter = fadeIn()) {
+                    Column {
+                        hardware?.let { info ->
+                            Hardware(info, battery, facts, rim, open) { key ->
+                                open = key.takeIf { it != open }
+                            }
+                        }
+                        val uptime = remember(now) { SystemClock.elapsedRealtime() }
+                        AboutCard(rim, Modifier.fillMaxWidth()) {
+                            DetailList(facts.system(build, uptime))
+                        }
+                        AllDetails(onNavigateToDeviceInfo)
+                    }
+                }
             }
         }
     }
 
-    if (showEditDialog) {
+    if (renaming) {
         DeviceNameDialog(
-            currentName = deviceInfo.deviceName.ifEmpty { SystemProperties.get("ro.product.model", Build.MODEL) },
+            currentName = build.deviceName,
             onConfirm = { name ->
                 DeviceInfoProvider.setDeviceName(context, name)
-                deviceInfo = deviceInfo.copy(deviceName = name)
+                build = build.copy(deviceName = name)
                 onEditDeviceName(name)
             },
-            onDismiss = { showEditDialog = false },
+            onDismiss = { renaming = false },
         )
     }
 }
 
+/** The one of the other pages of the settings, the theme of Compose has a slightly bluer one. */
 @Composable
-private fun BannerSection(
-    version: String,
-    buildType: String,
-    maintainer: String,
-    deviceName: String,
-    wallpaperHolder: StableImageBitmap,
-    isTablet: Boolean,
-    onDeviceNameClick: () -> Unit,
-) {
-    val cardRadius = 20.dp
-    val gap = 4.dp
-    val surfaceColor = MaterialTheme.colorScheme.surfaceBright
-
-    val density = LocalDensity.current
-    var boxSize by remember { mutableStateOf(IntSize.Zero) }
-
-    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(320.dp)
-                .onSizeChanged { boxSize = it },
-        ) {
-            Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(gap),
-                ) {
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        shape = RoundedCornerShape(cardRadius),
-                        color = surfaceColor,
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(20.dp),
-                            verticalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Column {
-                                Text(
-                                    "MATRIXX",
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        letterSpacing = 1.sp,
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    version,
-                                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                            }
-                            StatusChip(buildType = buildType, maintainer = maintainer)
-                        }
-                    }
-
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .clickable(onClick = onDeviceNameClick),
-                        shape = RoundedCornerShape(cardRadius),
-                        color = surfaceColor,
-                    ) {
-                        val context = LocalContext.current
-
-                        val deviceCodeName = remember {
-                            SystemProperties.get("ro.product.device", "").lowercase()
-                        }
-
-                        val deviceArtId = remember(context, deviceCodeName) {
-                            context.resources.getIdentifier(
-                                deviceCodeName, "drawable", context.packageName,
-                            ).takeIf { it != 0 } ?: R.drawable.matrixx
-                        }
-                        val deviceBitmap = remember(context, deviceArtId) {
-                            BitmapFactory.decodeResource(context.resources, deviceArtId)?.asImageBitmap()
-                        }
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxWidth()
-                                    .clipToBounds(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                deviceBitmap?.let { bitmap ->
-                                    val artwork = Modifier.aspectRatio(
-                                        bitmap.width.toFloat() / bitmap.height,
-                                    )
-                                    if (deviceArtId == R.drawable.matrixx) {
-                                        AnimatedMatrixxWordmark(bitmap, artwork)
-                                    } else {
-                                        Image(
-                                            bitmap = bitmap,
-                                            contentDescription = null,
-                                            modifier = artwork.clip(RoundedCornerShape(12.dp)),
-                                            contentScale = ContentScale.Fit,
-                                        )
-                                    }
-                                }
-                            }
-
-                            Text(
-                                deviceName,
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight(),
-                    shape = RoundedCornerShape(cardRadius),
-                    color = surfaceColor,
-                ) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        DeviceIllustration(
-                            wallpaperHolder = wallpaperHolder,
-                            isTablet = isTablet,
-                            modifier = Modifier
-                                .fillMaxHeight(0.92f)
-                                .padding(horizontal = 8.dp),
-                        )
-                    }
-                }
-            }
-
-            if (boxSize != IntSize.Zero) {
-                val widthDp = with(density) { boxSize.width.toDp() }
-                val heightDp = with(density) { boxSize.height.toDp() }
-
-                Canvas(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .offset(x = -(widthDp / 4), y = 0.dp)
-                        .width(48.dp)
-                        .height(gap + 8.dp)
-                ) {
-                    val w = size.width
-                    val h = size.height
-                    val r = h / 2
-                    val path = Path().apply {
-                        moveTo(r, 0f)
-                        quadraticTo(0f, h / 2, r, h)
-                        lineTo(w - r, h)
-                        quadraticTo(w, h / 2, w - r, 0f)
-                        lineTo(r, 0f)
-                        close()
-                    }
-                    drawPath(path, color = surfaceColor)
-                }
-
-                Canvas(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .offset(x = 0.dp, y = -(heightDp / 4))
-                        .width(gap + 8.dp)
-                        .height(48.dp)
-                ) {
-                    val w = size.width
-                    val h = size.height
-                    val r = w / 2
-                    val path = Path().apply {
-                        moveTo(0f, r)
-                        quadraticTo(w / 2, 0f, w, r)
-                        lineTo(w, h - r)
-                        quadraticTo(w / 2, h, 0f, h - r)
-                        lineTo(0f, r)
-                        close()
-                    }
-                    drawPath(path, color = surfaceColor)
-                }
-            }
-        }
-    }
-}
+private fun pageColor(): Color =
+    colorResource(
+        if (isSystemInDarkTheme()) android.R.color.system_surface_container_dark
+        else android.R.color.system_surface_container_light
+    )
 
 @Composable
-private fun DeviceIllustration(
-    wallpaperHolder: StableImageBitmap,
-    isTablet: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    val deviceAspectRatio = if (isTablet) 1.4f else 0.48f
-    val frameRadius = if (isTablet) 18.dp else 20.dp
-    val bezelSize = if (isTablet) 2.dp else 3.dp
-    val screenRadius = frameRadius - bezelSize
-
-    Surface(
-        modifier = modifier.aspectRatio(deviceAspectRatio),
-        shape = RoundedCornerShape(frameRadius),
-        color = Color(0xFF1A1A1A),
+private fun AllDetails(onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(top = CardGap).heightIn(min = 54.dp),
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bezelSize),
-                shape = RoundedCornerShape(screenRadius),
-                color = Color(0xFF1A1A2E),
-            ) {
-                wallpaperHolder.bitmap?.let { bitmap ->
-                    Image(
-                        bitmap = bitmap,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-            AnimatedDeviceIllustration(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(24.dp)
-            )
-        }
+        Text(
+            text = stringResource(R.string.about_see_all),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+        )
     }
 }
 
+/** Scrolls behind the navigation bar, and stays readable on a tablet. */
 @Composable
-private fun SpecsGrid(
-    processor: String,
-    rearCamera: String,
-    frontCamera: String,
-    ram: String,
-    storage: String,
-    battery: String,
-    screen: String,
-    isTablet: Boolean,
-) {
-    val large = 28.dp
-    val small = 4.dp
-    val surfaceColor = MaterialTheme.colorScheme.surfaceBright
-
-    Column(verticalArrangement = Arrangement.spacedBy(AboutCardGap)) {
-        if (isTablet) {
-            SpecRowCard(surfaceColor, RoundedCornerShape(topStart = large, topEnd = large, bottomStart = small, bottomEnd = small)) {
-                SpecItem(Modifier.weight(1f), Icons.Outlined.Memory, stringResource(R.string.about_processor), processor)
-                SpecItem(Modifier.weight(1f), Icons.Outlined.CameraAlt, stringResource(R.string.about_camera), "$rearCamera\n$frontCamera")
-                SpecItem(Modifier.weight(1f), Icons.Outlined.DeveloperBoard, "RAM", ram)
-            }
-            SpecRowCard(surfaceColor, RoundedCornerShape(topStart = small, topEnd = small, bottomStart = large, bottomEnd = large)) {
-                SpecItem(Modifier.weight(1f), Icons.Outlined.GridView, stringResource(R.string.about_storage), storage)
-                SpecItem(Modifier.weight(1f), Icons.Outlined.BatteryStd, stringResource(R.string.about_battery), battery)
-                SpecItem(Modifier.weight(1f), Icons.Outlined.Smartphone, stringResource(R.string.about_screen), screen)
-            }
-        } else {
-            SpecRowCard(surfaceColor, RoundedCornerShape(topStart = large, topEnd = large, bottomStart = small, bottomEnd = small)) {
-                SpecItem(Modifier.weight(1f), Icons.Outlined.Memory, stringResource(R.string.about_processor), processor)
-                SpecItem(Modifier.weight(1f), Icons.Outlined.CameraAlt, stringResource(R.string.about_camera), "$rearCamera\n$frontCamera")
-            }
-            SpecRowCard(surfaceColor, RoundedCornerShape(small)) {
-                SpecItem(Modifier.weight(1f), Icons.Outlined.DeveloperBoard, "RAM", ram)
-                SpecItem(Modifier.weight(1f), Icons.Outlined.GridView, stringResource(R.string.about_storage), storage)
-            }
-            SpecRowCard(surfaceColor, RoundedCornerShape(topStart = small, topEnd = small, bottomStart = large, bottomEnd = large)) {
-                SpecItem(Modifier.weight(1f), Icons.Outlined.BatteryStd, stringResource(R.string.about_battery), battery)
-                SpecItem(Modifier.weight(1f), Icons.Outlined.Smartphone, stringResource(R.string.about_screen), screen)
-            }
-        }
-    }
-}
-
-@Composable
-private fun SpecRowCard(
-    color: Color,
-    shape: RoundedCornerShape,
-    content: @Composable RowScope.() -> Unit,
-) {
-    Surface(modifier = Modifier.fillMaxWidth(), shape = shape, color = color) {
-        Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+private fun Page(insets: PaddingValues, content: @Composable () -> Unit) {
+    val direction = LocalLayoutDirection.current
+    Box(
+        modifier =
+            Modifier.fillMaxSize()
+                .padding(
+                    start = insets.calculateStartPadding(direction),
+                    top = insets.calculateTopPadding(),
+                    end = insets.calculateEndPadding(direction),
+                )
+                .verticalScroll(rememberScrollState()),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Column(
+            modifier =
+                Modifier.widthIn(max = PageWidth)
+                    .padding(horizontal = 16.dp)
+                    .padding(bottom = insets.calculateBottomPadding() + 16.dp)
+        ) {
             content()
         }
     }
 }
 
 @Composable
-private fun SpecItem(
-    modifier: Modifier = Modifier,
-    icon: ImageVector,
-    title: String,
-    value: String,
-) {
-    Column(modifier = modifier) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(24.dp),
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            title,
-            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun DeviceDetailsSection(androidVersion: String, onSeeAll: () -> Unit) {
-    val cardRadius = 20.dp
-    val surfaceColor = MaterialTheme.colorScheme.surfaceBright
-
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            stringResource(R.string.about_device_details),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().semantics { heading() },
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 88.dp)
-                .height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(AboutCardGap),
-        ) {
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                shape = RoundedCornerShape(topStart = cardRadius, bottomStart = cardRadius, topEnd = 4.dp, bottomEnd = 4.dp),
-                color = surfaceColor,
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        stringResource(R.string.about_android_version),
-                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        androidVersion,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+private fun NameCard(build: BuildInfo, rim: FlowingRim, onClick: () -> Unit) {
+    AboutCard(rim, Modifier.fillMaxWidth().padding(bottom = CardGap), onClick = onClick) {
+        Row(Modifier.padding(CardPadding), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = build.deviceName,
+                    style =
+                        MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = build.model.joinToString(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clickable(onClick = onSeeAll),
-                shape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = cardRadius, bottomEnd = cardRadius),
-                color = surfaceColor,
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
-                        Text(
-                            stringResource(R.string.about_see_all),
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            "More info",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Outlined.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(24.dp),
-                    )
-                }
-            }
+            Icon(
+                imageVector = Icons.Outlined.Edit,
+                contentDescription = stringResource(R.string.about_rename_title),
+                modifier = Modifier.padding(start = 12.dp).size(22.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
 
 @Composable
-private fun StatusChip(
-    buildType: String,
-    maintainer: String,
+private fun Hardware(
+    info: HardwareInfo,
+    battery: Battery?,
+    facts: AboutFacts,
+    rim: FlowingRim,
+    open: String?,
+    onClick: (String) -> Unit,
 ) {
-    val isOfficial = buildType.lowercase() in listOf("official", "stable")
-    val containerColor = if (isOfficial) MaterialTheme.colorScheme.secondaryContainer
-    else MaterialTheme.colorScheme.surfaceContainerHigh
-    val contentColor = if (isOfficial) MaterialTheme.colorScheme.onSecondaryContainer
-    else MaterialTheme.colorScheme.onSurface
-
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = containerColor,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (isOfficial) {
-                Icon(
-                    imageVector = Icons.Outlined.Verified,
-                    contentDescription = null,
-                    modifier = Modifier.size(12.dp),
-                    tint = contentColor,
-                )
+    Column {
+        facts.rows(info, battery).forEach { row ->
+            Row(
+                modifier = Modifier.height(IntrinsicSize.Min).padding(bottom = CardGap),
+                horizontalArrangement = Arrangement.spacedBy(CardGap),
+            ) {
+                row.forEach { fact ->
+                    FactCard(
+                        fact = fact,
+                        rim = rim,
+                        open = open == fact.key,
+                        onClick = { onClick(fact.key) },
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                    )
+                }
             }
-            Text(
-                text = if (isOfficial) "$buildType · $maintainer" else maintainer,
-                style = MaterialTheme.typography.labelSmall,
-                color = contentColor,
-                maxLines = 1,
-            )
+            row.forEach { Details(open == it.key, it.details) }
+        }
+        if (info.cameras.isNotEmpty()) {
+            Cameras(info, facts, rim, open == CAMERAS) { onClick(CAMERAS) }
+            Details(open == CAMERAS, facts.cameraDetails(info.cameras))
+        }
+    }
+}
+
+@Composable
+private fun Cameras(
+    info: HardwareInfo,
+    facts: AboutFacts,
+    rim: FlowingRim,
+    open: Boolean,
+    onClick: () -> Unit,
+) {
+    AboutCard(rim, Modifier.fillMaxWidth().padding(bottom = CardGap), onClick = onClick) {
+        Column(Modifier.fillMaxWidth().circuit().padding(CardPadding)) {
+            CardHeader(Icons.Outlined.CameraAlt, stringResource(R.string.about_cameras), open)
+            Row(Modifier.padding(top = 12.dp)) {
+                info.cameras.forEach { camera ->
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = facts.megapixels(camera),
+                            style =
+                                MaterialTheme.typography.headlineSmall.copy(
+                                    fontWeight = FontWeight.Bold
+                                ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = facts.shortName(camera.lens),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -667,31 +306,67 @@ private fun DeviceNameDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var text by remember { mutableStateOf(currentName) }
-    AlertDialog(
+    var text by rememberSaveable { mutableStateOf(currentName) }
+    AxAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Edit device name") },
+        title = { Text(stringResource(R.string.about_rename_title)) },
         text = {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
-                label = { Text("Device name") },
                 singleLine = true,
+                shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
         },
         confirmButton = {
             TextButton(
+                enabled = text.isNotBlank(),
                 onClick = {
-                    if (text.isNotBlank()) {
-                        onConfirm(text.trim())
-                    }
+                    onConfirm(text.trim())
                     onDismiss()
-                }
+                },
             ) {
-                Text("Save")
+                Text(stringResource(R.string.about_rename_save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
+        },
     )
+}
+
+/** The battery reports every change by itself. */
+@Composable
+private fun rememberBattery(): State<Battery?> {
+    val context = LocalContext.current
+    val changes = remember { IntentFilter(Intent.ACTION_BATTERY_CHANGED) }
+    val battery = remember {
+        val now = context.registerReceiver(null, changes)
+        mutableStateOf(now?.let { BatteryReader.read(context, it) })
+    }
+    DisposableEffect(context) {
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    battery.value = BatteryReader.read(context, intent)
+                }
+            }
+        context.registerReceiver(receiver, changes)
+        onDispose { context.unregisterReceiver(receiver) }
+    }
+    return battery
+}
+
+/** The time, new with every minute. */
+@Composable
+private fun rememberMinutes(): State<Long> {
+    val now = remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(MINUTE - System.currentTimeMillis() % MINUTE)
+            now.longValue = System.currentTimeMillis()
+        }
+    }
+    return now
 }

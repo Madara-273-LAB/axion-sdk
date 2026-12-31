@@ -1,13 +1,86 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about_phone_title">Системна інформація</string>
-    <string name="about_processor">Процесор</string>
-    <string name="about_camera">Камера</string>
-    <string name="about_storage">Сховище</string>
-    <string name="about_device_details">Інформація про пристрій</string>
-    <string name="about_android_version">Версія Android</string>
-    <string name="about_see_all">Переглянути все</string>
-    <string name="about_battery">Акумулятор</string>
-    <string name="about_screen">Екран</string>
     <string name="long_press_to_reset">Натисніть і утримуйте, щоб скинути</string>
+    <string name="about_phone_title">Про телефон</string>
+    <string name="about_see_all">Усі відомості</string>
+    <string name="about_rename_title">Назва телефону</string>
+    <string name="about_rename_save">Зберегти</string>
+    <string name="about_processor">Процесор</string>
+    <string name="about_processor_summary">%1$s, до %2$s</string>
+    <string name="about_chip">Чип</string>
+    <string name="about_platform">Платформа</string>
+    <string name="about_graphics">Графіка</string>
+    <string name="about_driver">Драйвер</string>
+    <string name="about_memory">Пам’ять</string>
+    <string name="about_memory_summary">ще %1$s у стисненій</string>
+    <string name="about_memory_total">Доступно системі</string>
+    <string name="about_memory_used">Зайнято зараз</string>
+    <string name="about_memory_compressed">Стиснена пам’ять</string>
+    <string name="about_storage">Сховище</string>
+    <string name="about_storage_summary">зайнято %1$s</string>
+    <string name="about_storage_data">Для програм і файлів</string>
+    <string name="about_storage_free">Вільно</string>
+    <string name="about_storage_file_system">Файлова система</string>
+    <string name="about_battery">Акумулятор</string>
+    <string name="about_battery_capacity">%1$d мА·год</string>
+    <string name="about_battery_summary">ємність зараз %1$d %%</string>
+    <string name="about_battery_design">За паспортом</string>
+    <string name="about_battery_full">Зараз</string>
+    <string name="about_battery_cycles">Повних зарядок</string>
+    <string name="about_battery_temperature">Температура</string>
+    <string name="about_battery_voltage">Напруга</string>
+    <string name="about_screen">Екран</string>
+    <string name="about_screen_size">Діагональ</string>
+    <string name="about_screen_resolution">Роздільність</string>
+    <string name="about_screen_rates">Частоти оновлення</string>
+    <string name="about_screen_density">Щільність</string>
+    <string name="about_cameras">Камери, Мп</string>
+    <string name="about_camera_megapixels">%1$s Мп</string>
+    <string name="about_camera_main">основна</string>
+    <string name="about_camera_main_full">Основна</string>
+    <string name="about_camera_wide">широка</string>
+    <string name="about_camera_wide_full">Ширококутна</string>
+    <string name="about_camera_tele">телефото</string>
+    <string name="about_camera_tele_full">Телефото</string>
+    <string name="about_camera_mono">моно</string>
+    <string name="about_camera_mono_full">Чорно-біла</string>
+    <string name="about_camera_extra">додаткова</string>
+    <string name="about_camera_extra_full">Додаткова</string>
+    <string name="about_camera_front">передня</string>
+    <string name="about_camera_front_full">Передня</string>
+    <string name="about_security_patch">Оновлення безпеки</string>
+    <string name="about_kernel">Ядро</string>
+    <string name="about_built">Зібрано</string>
+    <string name="about_variant">Збірка</string>
+    <string name="about_uptime">Час роботи</string>
+    <plurals name="about_cores">
+        <item quantity="one">%d ядро</item>
+        <item quantity="few">%d ядра</item>
+        <item quantity="many">%d ядер</item>
+        <item quantity="other">%d ядра</item>
+    </plurals>
+    <plurals name="about_cores_all">
+        <item quantity="one">Ядро</item>
+        <item quantity="few">Ядра</item>
+        <item quantity="many">Ядра</item>
+        <item quantity="other">Ядра</item>
+    </plurals>
+    <plurals name="about_cores_fast">
+        <item quantity="one">Швидке ядро</item>
+        <item quantity="few">Швидкі ядра</item>
+        <item quantity="many">Швидкі ядра</item>
+        <item quantity="other">Швидкі ядра</item>
+    </plurals>
+    <plurals name="about_cores_middle">
+        <item quantity="one">Середнє ядро</item>
+        <item quantity="few">Середні ядра</item>
+        <item quantity="many">Середні ядра</item>
+        <item quantity="other">Середні ядра</item>
+    </plurals>
+    <plurals name="about_cores_saving">
+        <item quantity="one">Ощадне ядро</item>
+        <item quantity="few">Ощадні ядра</item>
+        <item quantity="many">Ощадні ядра</item>
+        <item quantity="other">Ощадні ядра</item>
+    </plurals>
 </resources>

@@ -1,13 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="long_press_to_reset">Long press to reset</string>
-    <string name="about_phone_title">System information</string>
+    <string name="about_phone_title">About phone</string>
+    <string name="about_see_all">All details</string>
+    <string name="about_rename_title">Device name</string>
+    <string name="about_rename_save">Save</string>
     <string name="about_processor">Processor</string>
-    <string name="about_camera">Camera</string>
+    <string name="about_processor_summary">%1$s, up to %2$s</string>
+    <string name="about_chip">Chip</string>
+    <string name="about_platform">Platform</string>
+    <string name="about_graphics">Graphics</string>
+    <string name="about_driver">Driver</string>
+    <string name="about_opengl" translatable="false">OpenGL ES</string>
+    <string name="about_vulkan" translatable="false">Vulkan</string>
+    <string name="about_memory">Memory</string>
+    <string name="about_memory_summary">plus %1$s compressed</string>
+    <string name="about_memory_total">Available to the system</string>
+    <string name="about_memory_used">In use now</string>
+    <string name="about_memory_compressed">Compressed memory</string>
     <string name="about_storage">Storage</string>
-    <string name="about_device_details">Device details</string>
-    <string name="about_android_version">Android version</string>
-    <string name="about_see_all">See all</string>
+    <string name="about_storage_summary">%1$s used</string>
+    <string name="about_storage_data">For apps and files</string>
+    <string name="about_storage_free">Free</string>
+    <string name="about_storage_file_system">File system</string>
     <string name="about_battery">Battery</string>
+    <string name="about_battery_capacity">%1$d mAh</string>
+    <string name="about_battery_summary">now holds %1$d%%</string>
+    <string name="about_battery_design">By design</string>
+    <string name="about_battery_full">Now</string>
+    <string name="about_battery_cycles">Full charges</string>
+    <string name="about_battery_temperature">Temperature</string>
+    <string name="about_battery_voltage">Voltage</string>
     <string name="about_screen">Screen</string>
+    <string name="about_screen_size">Diagonal</string>
+    <string name="about_screen_resolution">Resolution</string>
+    <string name="about_screen_rates">Refresh rates</string>
+    <string name="about_screen_hdr" translatable="false">HDR</string>
+    <string name="about_screen_density">Density</string>
+    <string name="about_screen_density_value" translatable="false">%1$d dpi</string>
+    <string name="about_cameras">Cameras, MP</string>
+    <string name="about_camera_megapixels">%1$s MP</string>
+    <string name="about_camera_main">main</string>
+    <string name="about_camera_main_full">Main</string>
+    <string name="about_camera_wide">wide</string>
+    <string name="about_camera_wide_full">Ultrawide</string>
+    <string name="about_camera_tele">tele</string>
+    <string name="about_camera_tele_full">Telephoto</string>
+    <string name="about_camera_mono">mono</string>
+    <string name="about_camera_mono_full">Monochrome</string>
+    <string name="about_camera_extra">extra</string>
+    <string name="about_camera_extra_full">Additional</string>
+    <string name="about_camera_front">front</string>
+    <string name="about_camera_front_full">Front</string>
+    <string name="about_android_version" translatable="false">Android</string>
+    <string name="about_security_patch">Security update</string>
+    <string name="about_kernel">Kernel</string>
+    <string name="about_built">Built on</string>
+    <string name="about_variant">Build</string>
+    <string name="about_uptime">Running for</string>
+    <plurals name="about_cores">
+        <item quantity="one">%d core</item>
+        <item quantity="other">%d cores</item>
+    </plurals>
+    <plurals name="about_cores_all">
+        <item quantity="one">Core</item>
+        <item quantity="other">Cores</item>
+    </plurals>
+    <plurals name="about_cores_fast">
+        <item quantity="one">Fast core</item>
+        <item quantity="other">Fast cores</item>
+    </plurals>
+    <plurals name="about_cores_middle">
+        <item quantity="one">Middle core</item>
+        <item quantity="other">Middle cores</item>
+    </plurals>
+    <plurals name="about_cores_saving">
+        <item quantity="one">Saving core</item>
+        <item quantity="other">Saving cores</item>
+    </plurals>
 </resources>
