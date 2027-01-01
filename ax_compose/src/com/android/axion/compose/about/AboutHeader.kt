@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -69,14 +68,11 @@ private val PhoneWidth = 180.dp
 private val WallpaperWidth = 218.dp
 private val TextStart = 148.dp
 
-/** Hardly less than the rim is wide, so that there is no gap between them. */
-private val RimInset = 1.dp
-
 private const val FADE_STEPS = 12
 private const val READABLE = 7f
 
 /**
- * The phone of the user melts into the card: its wallpaper reaches the rim on three sides, and
+ * The phone of the user melts into the card: its wallpaper reaches the edge on three sides, and
  * dissolves towards the texts.
  */
 @Composable
@@ -88,11 +84,7 @@ internal fun AboutHeader(build: BuildInfo, now: Long, rim: FlowingRim) {
             Box {
                 Crossfade(
                     targetState = wallpaper,
-                    // The rim is not opaque, the picture would shine through
-                    modifier =
-                        Modifier.matchParentSize()
-                            .padding(RimInset)
-                            .clip(RoundedCornerShape(CardCorner - RimInset)),
+                    modifier = Modifier.matchParentSize(),
                     label = "Wallpaper",
                 ) {
                     if (it != null) HomeScreen(it, now)
