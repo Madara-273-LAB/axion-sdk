@@ -13,6 +13,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -34,17 +35,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -62,10 +62,21 @@ import com.android.axion.compose.rim.flowingRim
 internal val CardCorner = 24.dp
 internal val CardPadding = 16.dp
 internal val CardGap = 6.dp
+private val CardShadow = 2.dp
 
 private val NUMBER_WITH_UNIT = Regex("^([\\d.,]+)[\\s\u00A0\u202F]+(\\D+)$")
 
-/** The ground of every card. The rim flows on a layer of its own above the content. */
+/** Closer to the page in the dark than the cards of the theme, which looked too bright here. */
+@Composable
+private fun cardColor(): Color {
+    val color = MaterialTheme.colorScheme.surfaceBright
+    return if (isSystemInDarkTheme()) lerp(color, pageColor(), 0.45f) else color
+}
+
+/**
+ * The ground of every card, it gets a little darker away from the light in the top corner. The rim
+ * flows on a layer of its own above the content.
+ */
 @Composable
 internal fun AboutCard(
     rim: FlowingRim,
@@ -73,11 +84,22 @@ internal fun AboutCard(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val color = MaterialTheme.colorScheme.surfaceBright
+    val color = cardColor()
+    val shape = RoundedCornerShape(CardCorner)
+    val dark = isSystemInDarkTheme()
+    val shade =
+        remember(color, dark) {
+            Brush.linearGradient(
+                0f to lerp(color, Color.White, if (dark) 0.035f else 0f),
+                0.45f to color,
+                1f to lerp(color, Color.Black, if (dark) 0.1f else 0.03f),
+            )
+        }
     Box(
         modifier
-            .clip(RoundedCornerShape(CardCorner))
-            .background(color)
+            .shadow(CardShadow, shape, clip = false)
+            .clip(shape)
+            .background(shade)
             .then(
                 if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
                 else Modifier
@@ -97,7 +119,7 @@ internal fun FactCard(
     modifier: Modifier = Modifier,
 ) {
     AboutCard(rim, modifier, onClick = onClick) {
-        Column(Modifier.fillMaxWidth().circuit().padding(CardPadding)) {
+        Column(Modifier.fillMaxWidth().padding(CardPadding)) {
             CardHeader(fact.icon, fact.title, open)
             Text(
                 text = valueText(fact.value),
@@ -191,7 +213,7 @@ internal fun ColumnScope.Details(visible: Boolean, details: List<Detail>) {
             details,
             Modifier.padding(bottom = CardGap)
                 .clip(RoundedCornerShape(CardCorner))
-                .background(scheme.primary.copy(alpha = 0.1f).compositeOver(scheme.surfaceBright)),
+                .background(scheme.primary.copy(alpha = 0.1f).compositeOver(cardColor())),
         )
     }
 }
@@ -224,69 +246,3 @@ internal fun DetailList(details: List<Detail>, modifier: Modifier = Modifier) {
         }
     }
 }
-
-/**
- * The tracks of a circuit rise from the bottom of the card, both halves are alike. Where they end,
- * they draw the M of Matrixx.
- */
-@Composable
-internal fun Modifier.circuit(): Modifier {
-    val color = MaterialTheme.colorScheme.primary
-    return drawWithCache {
-        val wide = size.width > WideCard.toPx()
-        val unit = (if (wide) 1f else 0.62f).dp.toPx()
-        val middle = size.width - (if (wide) 54 else 36).dp.toPx()
-        val strength = if (wide) 1f else 0.75f
-        val lines = Path()
-        val ends = mutableListOf<Offset>()
-        for (side in intArrayOf(-1, 1)) {
-            for (track in Tracks) {
-                val bend = track.bend * unit
-                val end =
-                    Offset(
-                        middle + side * track.end * unit,
-                        size.height - track.height * unit,
-                    )
-                val turn = end.y + 16 * unit
-                lines.moveTo(end.x - side * bend, size.height)
-                lines.lineTo(end.x - side * bend, turn + bend)
-                lines.lineTo(end.x, turn)
-                lines.lineTo(end.x, end.y)
-                ends += end
-            }
-        }
-        fun fade(alpha: Float) =
-            Brush.horizontalGradient(
-                listOf(color.copy(alpha = alpha * 0.5f), color.copy(alpha = alpha)),
-                startX = middle - 50 * unit,
-                endX = middle + 20 * unit,
-            )
-        val line = fade(0.13f * strength)
-        val point = fade(0.26f * strength)
-        val glow = fade(0.05f * strength)
-        val stroke = Stroke(1.dp.toPx(), join = StrokeJoin.Round)
-        onDrawBehind {
-            drawPath(lines, line, style = stroke)
-            ends.forEach {
-                drawCircle(glow, 4.5f * unit, it)
-                drawCircle(point, 1.7f * unit, it)
-            }
-        }
-    }
-}
-
-/** Where a track ends beside the middle and above the bottom, and how far it bends on its way. */
-private class Track(val end: Float, val height: Float, val bend: Float)
-
-private val Tracks =
-    listOf(
-        Track(4f, 26f, 0f),
-        Track(11f, 38f, 1.4f),
-        Track(18f, 50f, 2.8f),
-        Track(25f, 62f, 4.2f),
-        Track(32f, 50f, 5.6f),
-        Track(39f, 38f, 7f),
-        Track(46f, 26f, 8.4f),
-    )
-
-private val WideCard = 260.dp

@@ -186,11 +186,11 @@ class FlowingRim internal constructor(private val host: View) : View.OnAttachSta
     companion object {
         private const val GLOW_SCALE = 7f
         private const val FAINT_WIDTH_DP = 0.75f
-        private const val FAINT_ALPHA = 30
+        private const val FAINT_ALPHA = 18
         private const val WHITENING = 0.85f
         private const val DEFAULT_TILE = 0xFF3A6EA5.toInt()
 
-        private val LIGHT = floatArrayOf(0.3f, 0.12f, 0.04f, 0f)
+        private val LIGHT = floatArrayOf(0.17f, 0.07f, 0.025f, 0f)
         private val LIGHT_STOPS = floatArrayOf(0f, 0.4f, 0.7f, 1f)
 
         private val PRIMARY =

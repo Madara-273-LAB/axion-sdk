@@ -158,7 +158,7 @@ fun MatrixxAboutScreen(
 
 /** The one of the other pages of the settings, the theme of Compose has a slightly bluer one. */
 @Composable
-private fun pageColor(): Color =
+internal fun pageColor(): Color =
     colorResource(
         if (isSystemInDarkTheme()) android.R.color.system_surface_container_dark
         else android.R.color.system_surface_container_light
@@ -273,7 +273,7 @@ private fun Cameras(
     onClick: () -> Unit,
 ) {
     AboutCard(rim, Modifier.fillMaxWidth().padding(bottom = CardGap), onClick = onClick) {
-        Column(Modifier.fillMaxWidth().circuit().padding(CardPadding)) {
+        Column(Modifier.fillMaxWidth().padding(CardPadding)) {
             CardHeader(Icons.Outlined.CameraAlt, stringResource(R.string.about_cameras), open)
             Row(Modifier.padding(top = 12.dp)) {
                 info.cameras.forEach { camera ->

@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -168,7 +166,6 @@ private fun HomeScreen(wallpaper: Wallpaper, now: Long) {
             }
         }
         Clock(now)
-        Dots()
     }
 }
 
@@ -200,27 +197,6 @@ private fun BoxScope.Clock(now: Long) {
         maxLines = 1,
         style = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.4f), blurRadius = 12f)),
     )
-}
-
-@Composable
-private fun BoxScope.Dots() {
-    Column(
-        modifier =
-            Modifier.align(Alignment.BottomStart).width(PhoneCenter * 2).padding(bottom = 22.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        repeat(2) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                repeat(4) {
-                    Spacer(
-                        Modifier.size(16.dp)
-                            .background(Color.White.copy(alpha = 0.32f), CircleShape)
-                    )
-                }
-            }
-        }
-    }
 }
 
 /** Takes the content away towards the end. */
