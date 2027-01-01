@@ -77,7 +77,7 @@ private const val READABLE = 7f
 internal fun AboutHeader(build: BuildInfo, now: Long, rim: FlowingRim) {
     val scheme = MaterialTheme.colorScheme
     val wallpaper by rememberWallpaper()
-    AboutCard(rim, Modifier.fillMaxWidth().padding(bottom = CardGap)) {
+    AboutCard(Modifier.fillMaxWidth().padding(bottom = CardGap), rim) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Box {
                 Crossfade(

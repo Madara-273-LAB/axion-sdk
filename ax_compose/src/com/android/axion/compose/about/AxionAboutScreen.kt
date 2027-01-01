@@ -76,7 +76,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.android.axion.compose.R
 import com.android.axion.compose.dialog.AxAlertDialog
-import com.android.axion.compose.rim.FlowingRim
 import com.android.axion.compose.rim.rememberFlowingRim
 import com.android.axion.compose.scaffold.AxionScaffold
 import com.android.axion.deviceinfo.Battery
@@ -123,17 +122,17 @@ fun MatrixxAboutScreen(
         ) { insets ->
             Page(insets) {
                 AboutHeader(build, now, rim)
-                NameCard(build, rim) { renaming = true }
+                NameCard(build) { renaming = true }
                 // All of it at once, nothing may move when the hardware answers
                 AnimatedVisibility(visible = hardware != null, enter = fadeIn()) {
                     Column {
                         hardware?.let { info ->
-                            Hardware(info, battery, facts, rim, open) { key ->
+                            Hardware(info, battery, facts, open) { key ->
                                 open = key.takeIf { it != open }
                             }
                         }
                         val uptime = remember(now) { SystemClock.elapsedRealtime() }
-                        AboutCard(rim, Modifier.fillMaxWidth()) {
+                        AboutCard(Modifier.fillMaxWidth()) {
                             DetailList(facts.system(build, uptime))
                         }
                         AllDetails(onNavigateToDeviceInfo)
@@ -204,8 +203,8 @@ private fun Page(insets: PaddingValues, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun NameCard(build: BuildInfo, rim: FlowingRim, onClick: () -> Unit) {
-    AboutCard(rim, Modifier.fillMaxWidth().padding(bottom = CardGap), onClick = onClick) {
+private fun NameCard(build: BuildInfo, onClick: () -> Unit) {
+    AboutCard(Modifier.fillMaxWidth().padding(bottom = CardGap), onClick = onClick) {
         Row(Modifier.padding(CardPadding), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -235,7 +234,6 @@ private fun Hardware(
     info: HardwareInfo,
     battery: Battery?,
     facts: AboutFacts,
-    rim: FlowingRim,
     open: String?,
     onClick: (String) -> Unit,
 ) {
@@ -248,7 +246,6 @@ private fun Hardware(
                 row.forEach { fact ->
                     FactCard(
                         fact = fact,
-                        rim = rim,
                         open = open == fact.key,
                         onClick = { onClick(fact.key) },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -258,7 +255,7 @@ private fun Hardware(
             row.forEach { Details(open == it.key, it.details) }
         }
         if (info.cameras.isNotEmpty()) {
-            Cameras(info, facts, rim, open == CAMERAS) { onClick(CAMERAS) }
+            Cameras(info, facts, open == CAMERAS) { onClick(CAMERAS) }
             Details(open == CAMERAS, facts.cameraDetails(info.cameras))
         }
     }
@@ -268,11 +265,10 @@ private fun Hardware(
 private fun Cameras(
     info: HardwareInfo,
     facts: AboutFacts,
-    rim: FlowingRim,
     open: Boolean,
     onClick: () -> Unit,
 ) {
-    AboutCard(rim, Modifier.fillMaxWidth().padding(bottom = CardGap), onClick = onClick) {
+    AboutCard(Modifier.fillMaxWidth().padding(bottom = CardGap), onClick = onClick) {
         Column(Modifier.fillMaxWidth().padding(CardPadding)) {
             CardHeader(Icons.Outlined.CameraAlt, stringResource(R.string.about_cameras), open)
             Row(Modifier.padding(top = 12.dp)) {

@@ -74,13 +74,14 @@ private fun cardColor(): Color {
 }
 
 /**
- * The ground of every card, it gets a little darker away from the light in the top corner. The rim
+ * The ground of every card, in one even color. Only the card with a [rim], the one of the
+ * wallpaper, is shaded: it gets a little darker away from the light in the top corner, and the rim
  * flows on a layer of its own above the content.
  */
 @Composable
 internal fun AboutCard(
-    rim: FlowingRim,
     modifier: Modifier = Modifier,
+    rim: FlowingRim? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -97,28 +98,31 @@ internal fun AboutCard(
         }
     Box(
         modifier
-            .shadow(CardShadow, shape, clip = false)
-            .clip(shape)
-            .background(shade)
+            .then(
+                if (rim != null) {
+                    Modifier.shadow(CardShadow, shape, clip = false).clip(shape).background(shade)
+                } else {
+                    Modifier.clip(shape).background(color)
+                }
+            )
             .then(
                 if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick)
                 else Modifier
             )
     ) {
         content()
-        Spacer(Modifier.matchParentSize().flowingRim(rim, CardCorner))
+        rim?.let { Spacer(Modifier.matchParentSize().flowingRim(it, CardCorner)) }
     }
 }
 
 @Composable
 internal fun FactCard(
     fact: Fact,
-    rim: FlowingRim,
     open: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AboutCard(rim, modifier, onClick = onClick) {
+    AboutCard(modifier, onClick = onClick) {
         Column(Modifier.fillMaxWidth().padding(CardPadding)) {
             CardHeader(fact.icon, fact.title, open)
             Text(
